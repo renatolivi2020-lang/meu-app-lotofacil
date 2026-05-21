@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LF 2026 - Oficial</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; text-align: center; background: #1A0033; color: white; margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; box-sizing: border-box; }
+    .header { margin-bottom: 20px; }
+    .badge { background: #00FF7F; color: #1A0033; padding: 5px 15px; border-radius: 20px; font-size: 12px; font-weight: bold; text-transform: uppercase; }
+    h1 { font-size: 38px; margin: 10px 0; text-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+    .card { background: rgba(255,255,255,0.1); border-radius: 15px; padding: 18px; width: 100%; max-width: 350px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+    .concurso-info { font-size: 15px; color: #E0E0E0; margin-bottom: 10px; font-weight: bold; }
+    .dezenas-caixa { color: #00FF7F; font-weight: bold; font-size: 18px; letter-spacing: 1px; }
+    .btn { background: #00FF7F; color: #1A0033; border: none; padding: 18px 50px; border-radius: 50px; font-size: 20px; font-weight: bold; cursor: pointer; box-shadow: 0 10px 20px rgba(0,255,127,0.3); margin-top: 10px; width: 100%; max-width: 300px; }
+    .btn:active { transform: scale(0.95); }
+    #resultado { margin-top: 25px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 360px; min-height: 110px; }
+    .bola { background: white; color: #4B0082; width: 45px; height: 45px; line-height: 45px; border-radius: 50%; font-weight: bold; font-size: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.4); animation: pop 0.3s ease; }
+    @keyframes pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+    .apoio { margin-top: 40px; padding: 20px; background: rgba(0,0,0,0.4); border-radius: 20px; max-width: 320px; border: 1px dashed #00FF7F; }
+    .pix-btn { background: white; color: #333; padding: 12px; border-radius: 10px; font-weight: bold; margin-top: 12px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; }
+    .link-caixa { color: #00FF7F; font-size: 12px; text-decoration: none; margin-top: 10px; display: inline-block; border-bottom: 1px solid #00FF7F; }
+    .footer-brand { margin-top: 30px; font-size: 11px; opacity: 0.4; letter-spacing: 2px; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <span class="badge">LOTOFÁCIL</span>
+    <h1>LF 2026</h1>
+    <div style="opacity: 0.8; font-size: 14px;">Gerador de Dezenas & Resultados</div>
+  </div>
+
+  <div class="card">
+    <div id="info-concurso" class="concurso-info">Carregando resultado...</div>
+    <div id="dezenas-caixa" class="dezenas-caixa">-- -- -- -- --</div>
+    <a href="https://loterias.caixa.gov.br/Paginas/Lotofacil.aspx" target="_blank" class="link-caixa">Ver no site oficial</a>
+  </div>
+
+  <button class="btn" onclick="gerar()">🍀 GERAR JOGO</button>
+
+  <div id="resultado"></div>
+
+  <div class="apoio">
+    <div style="font-size: 14px; line-height: 1.5;">☕ <b>Gostou do App?</b><br>Aceita pagar um cafezinho? Qualquer valor via Pix ajuda a manter o sistema online!</div>
+    <div class="pix-btn" onclick="copiar()">COPIAR CHAVE PIX 📋</div>
+    <div id="chave" style="display:none">24992772395</div>
+  </div>
+
+  <div class="footer-brand">DESENVOLVIDO POR RLC</div>
+
+  <audio id="som" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+
+  <script>
+    // BUSCA DE RESULTADO - TENTATIVA EM MÚLTIPLAS APIS
+    async function buscar() {
+      const info = document.getElementById('info-concurso');
+      const dezenas = document.getElementById('dezenas-caixa');
+      
+      try {
+        // Tenta a API 1
+        const r = await fetch('https://loteriascaixa-api.herokuapp.com/api/lotofacil/latest');
+        const d = await r.json();
+        
+        if(d && d.concurso) {
+          info.innerHTML = `Concurso: <b>${d.concurso}</b><br>Data: ${d.data}`;
+          dezenas.innerText = d.dezenas.join(" - ");
+          return;
+        }
+      } catch (e) {
+        // Se a 1 falhar, tenta a API 2
+        try {
+          const r2 = await fetch('https://loterica.com.br/api/lotofacil/');
+          const d2 = await r2.json();
+          if(d2 && d2.concurso) {
+            info.innerHTML = `Concurso: <b>${d2.concurso}</b><br>Data: ${d2.data}`;
+            dezenas.innerText = d2.dezenas.join(" - ");
+            return;
+          }
+        } catch (e2) {
+          info.innerHTML = "Confira os números de sábado:";
+          dezenas.innerText = "Resultado no site da Caixa";
+        }
+      }
+    }
+
+    function gerar() {
+      const resDiv = document.getElementById("resultado");
+      resDiv.innerHTML = "";
+      let nums = [];
+      while(nums.length < 15) {
+        let n = Math.floor(Math.random() * 25) + 1;
+        let f = n < 10 ? "0" + n : n;
+        if(!nums.includes(f)) nums.push(f);
+      }
+      nums.sort((a,b) => a-b);
+      nums.forEach((n, i) => {
+        setTimeout(() => {
+          let d = document.createElement("div");
+          d.className = "bola";
+          d.innerText = n;
+          resDiv.appendChild(d);
+        }, i * 50);
+      });
+      document.getElementById("som").play();
+    }
+
+    // FUNÇÃO DE COPIAR CORRIGIDA PARA MÁXIMA COMPATIBILIDADE
+    function copiar() {
+      const c = document.getElementById("chave").innerText;
+      const textarea = document.createElement("textarea");
+      textarea.value = c;
+      document.body.appendChild(textarea);
+      textarea.select();
+      
+      try {
+        document.execCommand('copy');
+        alert("Chave Pix copiada com sucesso! 🍀");
+      } catch (err) {
+        alert("Não foi possível copiar automaticamente. Tente selecionar o número manualmente.");
+      }
+      
+      document.body.removeChild(textarea);
+    }
+
+    window.onload = buscar;
+  </script>
+</body>
+</html>
